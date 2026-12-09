@@ -11,24 +11,28 @@ fn noisy_scene() -> Scene {
         radial_velocity_mps: 0.0,
         reflectivity: 0.5,
         phase_rad: 0.3,
+        ..Default::default()
     });
     scene.add(Target {
         range_m: 7.9,
         radial_velocity_mps: 0.0,
         reflectivity: 0.1,
         phase_rad: 1.1,
+        ..Default::default()
     });
     scene.add(Target {
         range_m: 12.0,
         radial_velocity_mps: 2.0, // closing
         reflectivity: 0.3,
         phase_rad: 2.0,
+        ..Default::default()
     });
     scene.add(Target {
         range_m: 40.0,
         radial_velocity_mps: -1.0, // receding
         reflectivity: 0.2,
         phase_rad: 0.7,
+        ..Default::default()
     });
     scene
 }
@@ -75,7 +79,7 @@ fn point_cloud_geometry_is_consistent() {
         range_m: 10.0,
         radial_velocity_mps: 0.0,
         reflectivity: 1.0,
-        phase_rad: 0.0,
+        ..Default::default()
     });
     let opts = SimOptions {
         noise_sigma: 0.0,
@@ -105,7 +109,7 @@ fn coherent_average_improves_snr_on_noisy_scene() {
         range_m: 15.0,
         radial_velocity_mps: 0.0,
         reflectivity: 0.05, // dim target
-        phase_rad: 0.0,
+        ..Default::default()
     });
     let opts = SimOptions {
         amplitude: 1.0,

@@ -1,13 +1,15 @@
 //! Error types for the SDK.
 
-use std::fmt;
+use thiserror::Error;
 
 /// Errors returned by SDK operations.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Error)]
 pub enum SdkError {
     /// A configuration parameter is invalid (non-positive, inconsistent, ...).
+    #[error("invalid configuration: {0}")]
     InvalidConfig(String),
     /// A signal buffer does not have the expected length.
+    #[error("sample size mismatch: expected {expected}, got {got}")]
     SampleSizeMismatch {
         /// Required number of samples.
         expected: usize,
@@ -15,6 +17,7 @@ pub enum SdkError {
         got: usize,
     },
     /// The FFT size does not match the available sample count.
+    #[error("fft size {fft_size} exceeds sample count {samples}")]
     FftSizeMismatch {
         /// Requested FFT length.
         fft_size: usize,
@@ -22,35 +25,15 @@ pub enum SdkError {
         samples: usize,
     },
     /// No spectral peaks exceeded the detection threshold.
+    #[error("no detections above threshold")]
     NoDetections,
-    /// Up- and down-chirp peak counts disagree beyond the matching tolerance.
-    PeakMismatch {
-        /// Number of up-chirp peaks.
-        up: usize,
-        /// Number of down-chirp peaks.
-        down: usize,
-    },
+    /// An I/O operation failed (config or point-cloud export).
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    /// A JSON (de)serialization operation failed.
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
 }
-
-impl fmt::Display for SdkError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SdkError::InvalidConfig(msg) => write!(f, "invalid configuration: {msg}"),
-            SdkError::SampleSizeMismatch { expected, got } => {
-                write!(f, "sample size mismatch: expected {expected}, got {got}")
-            }
-            SdkError::FftSizeMismatch { fft_size, samples } => {
-                write!(f, "fft size {fft_size} exceeds sample count {samples}")
-            }
-            SdkError::NoDetections => write!(f, "no detections above threshold"),
-            SdkError::PeakMismatch { up, down } => {
-                write!(f, "peak mismatch: {up} up-chirp vs {down} down-chirp peaks")
-            }
-        }
-    }
-}
-
-impl std::error::Error for SdkError {}
 
 /// Result alias used across the SDK.
 pub type Result<T> = std::result::Result<T, SdkError>;

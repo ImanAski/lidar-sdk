@@ -1,6 +1,11 @@
 //! Sensor and scene simulation: generates the heterodyne beat signals a
 //! coherent FMCW pixel would digitize, including Doppler, multiple targets,
 //! and additive receiver noise. No hardware required.
+//!
+//! For array-level simulation (per-pixel target incidence over a region of
+//! the focal plane), see [`crate::arraysim`].
+
+use serde::{Deserialize, Serialize};
 
 use crate::chirp::ChirpDirection;
 use crate::config::SensorConfig;
@@ -54,7 +59,12 @@ impl Default for Rng {
 }
 
 /// A single target in the simulated scene.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// Pixel-level simulation only uses [`Target::range_m`],
+/// [`Target::radial_velocity_mps`], [`Target::reflectivity`] and
+/// [`Target::phase_rad`]. The direction and extent fields drive the
+/// per-pixel incidence model in [`crate::arraysim`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct Target {
     /// Range from the sensor in meters.
     pub range_m: f64,
@@ -63,14 +73,46 @@ pub struct Target {
     /// Lambertian-like reflectivity in `(0, 1]`; beat amplitude scales
     /// with `sqrt(reflectivity)` per the heterodyne power law.
     pub reflectivity: f64,
+    /// Azimuth of the target direction from the optical axis, radians
+    /// (positive = toward increasing pixel column).
+    pub az_rad: f64,
+    /// Elevation of the target direction from the optical axis, radians
+    /// (positive = toward increasing pixel row).
+    pub el_rad: f64,
+    /// Transverse physical extent in meters; 0 models a point target.
+    /// Sets the angular radius `extent / (2 * range)` used for per-pixel
+    /// coverage in [`crate::arraysim`].
+    pub extent_m: f64,
     /// Fixed beat phase in radians. Held constant across chirps so that
     /// coherent averaging behaves as in the real system (same laser,
     /// stable phase reference).
     pub phase_rad: f64,
 }
 
+impl Target {
+    /// Creates a point target at `range_m` with the given velocity and
+    /// reflectivity, on the optical axis with zero phase.
+    pub fn new(range_m: f64, radial_velocity_mps: f64, reflectivity: f64) -> Self {
+        Self {
+            range_m,
+            radial_velocity_mps,
+            reflectivity,
+            ..Default::default()
+        }
+    }
+
+    /// Angular radius subtended by the target's transverse extent, radians:
+    /// `atan(extent / (2 * range))`.
+    pub fn angular_radius_rad(&self) -> f64 {
+        if self.range_m <= 0.0 {
+            return 0.0;
+        }
+        (self.extent_m / (2.0 * self.range_m)).atan()
+    }
+}
+
 /// A scene: a list of targets observed by one pixel (or channel).
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
     /// Targets in the field of view of the simulated pixel.
     pub targets: Vec<Target>,
@@ -90,7 +132,7 @@ impl Scene {
 }
 
 /// Simulation options for signal generation.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SimOptions {
     /// Beat amplitude produced by a unit-reflectivity target (before
     /// noise), in ADC full-scale-ish units.
@@ -199,7 +241,7 @@ mod tests {
             range_m: 20.0,
             radial_velocity_mps: 0.0,
             reflectivity: 1.0,
-            phase_rad: 0.0,
+            ..Default::default()
         });
         let opts = SimOptions {
             noise_sigma: 0.0,
@@ -233,14 +275,14 @@ mod tests {
             range_m: 10.0,
             radial_velocity_mps: 0.0,
             reflectivity: 1.0,
-            phase_rad: 0.0,
+            ..Default::default()
         });
         let mut dim = Scene::new();
         dim.add(Target {
             range_m: 10.0,
             radial_velocity_mps: 0.0,
             reflectivity: 0.25,
-            phase_rad: 0.0,
+            ..Default::default()
         });
         let a = simulate_beat_signal(&bright, ChirpDirection::Up, &cfg, &opts);
         let b = simulate_beat_signal(&dim, ChirpDirection::Up, &cfg, &opts);

@@ -1,7 +1,10 @@
 //! Analysis windows for spectral leakage suppression.
 
+use serde::{Deserialize, Serialize};
+
 /// Window family applied before the FFT.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WindowKind {
     /// Flat window (no tapering).
     #[default]

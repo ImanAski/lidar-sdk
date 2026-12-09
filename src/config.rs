@@ -5,12 +5,18 @@
 //! 1310 nm, 6 GHz chirp bandwidth, 32 us up + 32 us down chirps,
 //! 256 MSPS acquisition decimated from 4096 MSPS, 8192-point FFT,
 //! 352 x 176 pixel FPA at 53 um pitch, 35 mm imaging lens.
+//!
+//! Configurations are serializable (JSON) so calibrated sensor settings can
+//! be persisted and reloaded: [`SensorConfig::save_json`] /
+//! [`SensorConfig::load_json`].
+
+use serde::{Deserialize, Serialize};
 
 /// Speed of light in vacuum, m/s.
 pub const SPEED_OF_LIGHT: f64 = 299_792_458.0;
 
 /// Focal-plane-array geometry.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ArrayConfig {
     /// Number of pixel rows.
     pub rows: usize,
@@ -21,14 +27,14 @@ pub struct ArrayConfig {
 }
 
 /// Imaging lens (sets FOV and angular resolution, per the paper).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LensConfig {
     /// Focal length in meters.
     pub focal_length_m: f64,
 }
 
 /// Full sensor configuration.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SensorConfig {
     /// Center wavelength in meters (1310 nm band).
     pub wavelength_m: f64,
@@ -73,6 +79,19 @@ impl Default for SensorConfig {
 }
 
 impl SensorConfig {
+    /// Loads a configuration from a JSON file.
+    pub fn load_json(path: impl AsRef<std::path::Path>) -> crate::Result<Self> {
+        let text = std::fs::read_to_string(path)?;
+        Ok(serde_json::from_str(&text)?)
+    }
+
+    /// Writes this configuration as pretty-printed JSON.
+    pub fn save_json(&self, path: impl AsRef<std::path::Path>) -> crate::Result<()> {
+        let text = serde_json::to_string_pretty(self)?;
+        std::fs::write(path, text)?;
+        Ok(())
+    }
+
     /// Validates parameters and checks internal consistency.
     pub fn validate(&self) -> crate::Result<()> {
         use crate::error::SdkError::InvalidConfig;
@@ -245,5 +264,13 @@ mod tests {
             ..Default::default()
         };
         assert!(cfg.validate().is_err());
+    }
+
+    #[test]
+    fn json_round_trip() {
+        let cfg = SensorConfig::default();
+        let json = serde_json::to_string(&cfg).unwrap();
+        let back: SensorConfig = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, cfg);
     }
 }

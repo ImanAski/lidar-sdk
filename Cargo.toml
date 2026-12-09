@@ -1,16 +1,28 @@
 [package]
 name = "fmcw_lidar_sdk"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.80"
-description = "DSP core and sensor simulation for FMCW coherent LiDAR, modeled on the large-scale coherent 4D imaging FPA sensor (Settembrini et al., Nature 651, 364-370, 2026)"
+description = "DSP core, sensor simulation and hardware-abstraction layer for FMCW coherent LiDAR, modeled on the large-scale coherent 4D imaging FPA sensor (Settembrini et al., Nature 651, 364-370, 2026)"
 license = "MIT OR Apache-2.0"
+readme = "README.md"
 keywords = ["lidar", "fmcw", "dsp", "coherent", "point-cloud"]
 categories = ["science", "simulation"]
 
 [dependencies]
 rustfft = "6.4"
 num-complex = "0.4"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1.10"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "dsp"
+harness = false
 
 [profile.release]
 lto = true
