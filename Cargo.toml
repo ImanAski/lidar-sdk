@@ -1,0 +1,16 @@
+[package]
+name = "fmcw_lidar_sdk"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "DSP core and sensor simulation for FMCW coherent LiDAR, modeled on the large-scale coherent 4D imaging FPA sensor (Settembrini et al., Nature 651, 364-370, 2026)"
+license = "MIT OR Apache-2.0"
+keywords = ["lidar", "fmcw", "dsp", "coherent", "point-cloud"]
+categories = ["science", "simulation"]
+
+[dependencies]
+rustfft = "6.4"
+num-complex = "0.4"
+
+[profile.release]
+lto = true
